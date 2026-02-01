@@ -1,0 +1,265 @@
+<Window x:Class="Symmetric.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:controls="clr-namespace:Symmetric.Controls"
+        xmlns:viewModels="clr-namespace:Symmetric.ViewModels"
+        mc:Ignorable="d"
+        Title="Symmetric"
+        Width="1200" Height="800"
+        MinWidth="800" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource MaterialDesignPaper}"
+        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        TextElement.FontWeight="Regular"
+        TextElement.FontSize="14"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto"
+        d:DataContext="{d:DesignInstance viewModels:MainViewModel}">
+
+    <Window.InputBindings>
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding ClearCanvasCommand}" />
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveImageCommand}" />
+        <KeyBinding Key="Z" Modifiers="Ctrl" Command="{Binding UndoCommand}" />
+        <KeyBinding Key="B" Command="{Binding ToggleBezierModeCommand}" />
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource MaterialDesignPaper}"
+                Padding="16,12"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource MaterialDesignDivider}">
+            <Border.Effect>
+                <DropShadowEffect ShadowDepth="1" BlurRadius="4" Opacity="0.15" Direction="270" />
+            </Border.Effect>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Bezier Mode Toggle -->
+                <ToggleButton Grid.Column="0"
+                              IsChecked="{Binding IsBezierMode}"
+                              Style="{StaticResource MaterialDesignFlatPrimaryToggleButton}"
+                              ToolTip="Режим кривых Безье (B)"
+                              Margin="0,0,16,0"
+                              Width="40" Height="40">
+                    <materialDesign:PackIcon Kind="VectorCurve" 
+                                              Width="22" Height="22" />
+                </ToggleButton>
+
+                <!-- Symmetry Axes Control -->
+                <StackPanel Grid.Column="1" 
+                            Orientation="Horizontal" 
+                            VerticalAlignment="Center"
+                            Margin="0,0,20,0">
+                    <materialDesign:PackIcon Kind="ShapeOutline" 
+                                              VerticalAlignment="Center"
+                                              Width="18" Height="18"
+                                              Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                              Margin="0,0,6,0" />
+                    <TextBlock Text="Оси:" 
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource MaterialDesignBodyLight}"
+                               Margin="0,0,6,0" />
+                    <Slider Width="100"
+                            VerticalAlignment="Center"
+                            Minimum="{Binding MinSymmetryAxes}"
+                            Maximum="{Binding MaxSymmetryAxes}"
+                            Value="{Binding SymmetryAxes}"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Style="{StaticResource MaterialDesignDiscreteSlider}" />
+                    <TextBlock Text="{Binding SymmetryAxes}" 
+                               VerticalAlignment="Center"
+                               FontWeight="Medium"
+                               Width="20"
+                               TextAlignment="Center"
+                               Margin="4,0,0,0" />
+                </StackPanel>
+
+                <!-- Rotation Angle Control -->
+                <StackPanel Grid.Column="2" 
+                            Orientation="Horizontal" 
+                            VerticalAlignment="Center"
+                            Margin="0,0,20,0">
+                    <materialDesign:PackIcon Kind="RotateRight" 
+                                              VerticalAlignment="Center"
+                                              Width="18" Height="18"
+                                              Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                              Margin="0,0,6,0" />
+                    <TextBlock Text="Угол:" 
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource MaterialDesignBodyLight}"
+                               Margin="0,0,6,0" />
+                    <Slider Width="100"
+                            VerticalAlignment="Center"
+                            Minimum="{Binding MinRotationAngle}"
+                            Maximum="{Binding MaxRotationAngle}"
+                            Value="{Binding RotationAngle}"
+                            TickFrequency="{Binding RotationAngleStep}"
+                            IsSnapToTickEnabled="True"
+                            Style="{StaticResource MaterialDesignDiscreteSlider}" />
+                    <TextBlock Text="{Binding RotationAngle, StringFormat={}{0:F0}°}" 
+                               VerticalAlignment="Center"
+                               FontWeight="Medium"
+                               Width="30"
+                               TextAlignment="Center"
+                               Margin="4,0,0,0" />
+                </StackPanel>
+
+                <!-- Color Control -->
+                <StackPanel Grid.Column="3" 
+                            Orientation="Horizontal" 
+                            VerticalAlignment="Center"
+                            Margin="0,0,20,0">
+                    <materialDesign:PackIcon Kind="Palette" 
+                                              VerticalAlignment="Center"
+                                              Width="18" Height="18"
+                                              Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                              Margin="0,0,6,0" />
+                    <ComboBox Width="140"
+                              ItemsSource="{Binding AvailableColors}"
+                              SelectedItem="{Binding SelectedColor}"
+                              Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                              materialDesign:HintAssist.Hint="Цвет">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="14" Height="14"
+                                             Fill="{Binding Brush}"
+                                             Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- Thickness Control -->
+                <StackPanel Grid.Column="4" 
+                            Orientation="Horizontal" 
+                            VerticalAlignment="Center"
+                            Margin="0,0,20,0">
+                    <materialDesign:PackIcon Kind="Pencil" 
+                                              VerticalAlignment="Center"
+                                              Width="18" Height="18"
+                                              Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                              Margin="0,0,6,0" />
+                    <TextBlock Text="Толщина:" 
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource MaterialDesignBodyLight}"
+                               Margin="0,0,6,0" />
+                    <Slider Width="80"
+                            VerticalAlignment="Center"
+                            Minimum="{Binding MinBrushThickness}"
+                            Maximum="{Binding MaxBrushThickness}"
+                            Value="{Binding BrushThickness}"
+                            Style="{StaticResource MaterialDesignDiscreteSlider}" />
+                    <TextBlock Text="{Binding BrushThickness, StringFormat={}{0:F0}}" 
+                               VerticalAlignment="Center"
+                               FontWeight="Medium"
+                               Width="20"
+                               TextAlignment="Center"
+                               Margin="4,0,0,0" />
+                </StackPanel>
+
+                <!-- Action Buttons -->
+                <StackPanel Grid.Column="6" 
+                            Orientation="Horizontal" 
+                            HorizontalAlignment="Right">
+                    <Button Command="{Binding ClearCanvasCommand}"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            ToolTip="Очистить холст (Ctrl+N)"
+                            Margin="0,0,8,0"
+                            Padding="12,4">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="TrashCanOutline" 
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,4,0" />
+                            <TextBlock Text="Очистить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding SaveImageCommand}"
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            ToolTip="Сохранить как PNG (Ctrl+S)"
+                            Padding="12,4">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ContentSaveOutline" 
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,4,0" />
+                            <TextBlock Text="Сохранить" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Canvas Area -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource MaterialDesignCardBackground}"
+                Margin="16"
+                CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect ShadowDepth="2" BlurRadius="8" Opacity="0.1" Direction="270" />
+            </Border.Effect>
+
+            <Grid ClipToBounds="True">
+                <!-- Symmetry Canvas -->
+                <controls:SymmetryCanvas x:Name="DrawingCanvas"
+                                         SymmetryAxes="{Binding SymmetryAxes}"
+                                         RotationAngle="{Binding RotationAngle}"
+                                         BrushColor="{Binding SelectedColor.Color}"
+                                         BrushThickness="{Binding BrushThickness}"
+                                         IsBezierMode="{Binding IsBezierMode}" />
+
+                <!-- Hint Overlay -->
+                <Border Background="{DynamicResource MaterialDesignCardBackground}"
+                        Opacity="0.95"
+                        Visibility="{Binding ShowHint, Converter={StaticResource BoolToVisibility}}"
+                        IsHitTestVisible="False">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <materialDesign:PackIcon Kind="Draw" 
+                                                  Width="64" Height="64"
+                                                  HorizontalAlignment="Center"
+                                                  Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                                  Margin="0,0,0,16" />
+                        <TextBlock Text="Нарисуйте линию — она будет отражена по осям симметрии"
+                                   FontSize="16"
+                                   Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                   HorizontalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="400"
+                                   TextAlignment="Center" />
+                        <TextBlock Text="Нажмите B для режима кривых Безье"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,0"
+                                   Opacity="0.7" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
